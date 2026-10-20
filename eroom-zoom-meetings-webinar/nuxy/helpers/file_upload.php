@@ -10,6 +10,15 @@ class STM_WPCFTO_FILE_UPLOAD {
 	public function upload_file() {
 		check_ajax_referer( 'wpcfto_upload_file', 'nonce' );
 
+		if ( ! current_user_can( 'upload_files' ) ) {
+			wp_send_json(
+				array(
+					'error'   => true,
+					'message' => 'Forbidden',
+				)
+			);
+		}
+
 		if ( ! empty( $_FILES['file'] ) && ! empty( $_FILES['file']['name'] ) ) {
 			$filename = sanitize_text_field( $_FILES['file']['name'] );
 			do_action( 'stm_lms_nuxy_repeater_upload_file', $filename );

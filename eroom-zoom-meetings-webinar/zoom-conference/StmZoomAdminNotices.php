@@ -113,6 +113,9 @@ class StmZoomAdminNotices {
 	 * Add Feedback
 	 */
 	public function add_feedback() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Unauthorized', 403 );
+		}
 		update_option( 'stm_zoom_feedback_added', true );
 	}
 

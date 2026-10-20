@@ -4,7 +4,7 @@ Plugin link: https://eroomwp.com
 Tags: zoom, video conference, google meet, webinar, microsoft teams
 Requires at least: 5.8
 Tested up to: 6.9
-Stable tag: 1.7.1
+Stable tag: 1.7.2
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -197,6 +197,12 @@ plugin/theme list depending on the options selected.
 Privacy policy: https://trsplugins.com/privacy-policy/
 
 == Changelog ==
+
+= 1.7.2 =
+* Security: Added missing permission checks to the Zoom signature, sync, delete, migration, notice and file upload actions
+* Security: Hardened the settings framework so only administrators can read or change plugin settings
+* Security: Improved input sanitization in the meetings grid shortcode
+* Security: Nonces are now only issued to users who can use them
 
 = 1.7.1 =
 * Updated: Privacy policy link added

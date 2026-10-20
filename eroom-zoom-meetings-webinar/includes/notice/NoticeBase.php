@@ -211,6 +211,10 @@ abstract class NoticeBase {
 	{
 		check_ajax_referer('eroom_ajax_nonce', 'security' );
 
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( 'Unauthorized', 403 );
+		}
+
 		$hidden_notices = get_option('eroom_dismissed_notices', []);
 		$notice_name =  isset($_POST['notice']) ? sanitize_text_field($_POST['notice']) : null;
 

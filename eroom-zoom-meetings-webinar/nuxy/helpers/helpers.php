@@ -25,7 +25,25 @@ function stm_wpcfto_wp_head() {
 add_action( 'wp_head', 'stm_wpcfto_wp_head' );
 add_action( 'admin_head', 'stm_wpcfto_wp_head' );
 
+/**
+ * Whether the current user may use the NUXY settings and meta box screens.
+ * Handlers still check their own, stricter capability.
+ */
+function wpcfto_user_can_use_framework() {
+	return current_user_can( 'manage_options' ) || current_user_can( 'edit_posts' ) || current_user_can( 'manage_eroom_meetings' ) || current_user_can( 'edit_eroom_meetings' );
+}
+
 function stm_wpcfto_nonces() {
+
+	// Do not print working nonces on every front end and admin page for every logged in user (for example Subscribers).
+	if ( ! wpcfto_user_can_use_framework() ) {
+		?>
+		<script>
+			var stm_wpcfto_nonces = {};
+		</script>
+		<?php
+		return;
+	}
 
 	$nonces = array(
 		'wpcfto_save_settings',
@@ -59,6 +77,19 @@ function stm_wpcfto_get_settings_callback() {
 
 	$source = ( isset( $_GET['source'] ) ) ? sanitize_text_field( $_GET['source'] ) : '';
 	$name   = ( isset( $_GET['name'] ) ) ? sanitize_text_field( $_GET['name'] ) : '';
+
+	// Plugin settings hold API secrets, so only administrators may read them. Meta boxes need edit access to the post.
+	if ( 'settings' === $source ) {
+		$allowed = current_user_can( 'manage_options' );
+	} else {
+		$post_id = intval( $source );
+		$allowed = $post_id ? current_user_can( 'edit_post', $post_id ) : current_user_can( 'manage_options' );
+	}
+
+	if ( ! $allowed ) {
+		wp_send_json_error( 'Forbidden', 403 );
+	}
+
 	wp_send_json( wpcfto_get_settings_map( $source, $name ) );
 }
 

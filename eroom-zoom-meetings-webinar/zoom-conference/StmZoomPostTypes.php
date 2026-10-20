@@ -57,6 +57,10 @@ class StmZoomPostTypes {
 		$request    = json_decode( $request );
 		$post_id    = ! empty( $request->postId ) ? absint( $request->postId ) : 0;
 		$role       = ! empty( $request->role ) ? absint( $request->role ) : 0;
+
+		// The role comes from the request, so never trust it. Only meeting managers may ask for a host (1) signature.
+		$role = ( 1 === $role && PostTypeCapabilities::user_can_manage_meetings() ) ? 1 : 0;
+
 		$form_name  = ! empty( $request->userName ) ? sanitize_text_field( $request->userName ) : '';
 		$form_email = ! empty( $request->userEmail ) ? sanitize_email( $request->userEmail ) : '';
 
@@ -1002,12 +1006,23 @@ class StmZoomPostTypes {
 	public function stm_zoom_delete_from_api() {
 		check_ajax_referer( 'zoom-sync-nonce', 'nonce' );
 
-		$meeting_id = $_POST['meeting_id'] ?? '';
-		$post_id    = $_POST['post_id'] ?? '';
+		// The nonce is printed on every admin page, so it proves intent only. Require a real capability.
+		if ( ! PostTypeCapabilities::user_can_manage_meetings() ) {
+			wp_send_json_error( 'Unauthorized', 403 );
+		}
+
+		$meeting_id = isset( $_POST['meeting_id'] ) ? sanitize_text_field( wp_unslash( $_POST['meeting_id'] ) ) : '';
+		$post_id    = isset( $_POST['post_id'] ) ? absint( $_POST['post_id'] ) : 0;
 		$is_webinar = filter_var( $_POST['is_webinar'] ?? false, FILTER_VALIDATE_BOOLEAN );
 
 		if ( empty( $meeting_id ) ) {
 			wp_send_json_error( 'Meeting ID is required' );
+		}
+
+		// The caller must be allowed to edit this post, and the Zoom ID must be the one stored on it.
+		$stored = $post_id ? get_post_meta( $post_id, 'stm_zoom_data', true ) : array();
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) || empty( $stored['id'] ) || (string) $stored['id'] !== (string) $meeting_id ) {
+			wp_send_json_error( 'Unauthorized', 403 );
 		}
 
 		try {
@@ -1043,12 +1058,18 @@ class StmZoomPostTypes {
 	 */
 	public function stm_zoom_sync_meetings_webinars() {
 		check_ajax_referer( 'zoom-sync-nonce', 'nonce' );
+
+		// The nonce is printed on every admin page, so it proves intent only. Require a real capability.
+		if ( ! PostTypeCapabilities::user_can_manage_meetings() ) {
+			wp_send_json_error( 'Unauthorized', 403 );
+		}
+
 		$post_type = 'stm-zoom';
-		if ( ! empty( $_POST['zoom_type'] ) ) {
+		if ( ! empty( $_POST['zoom_type'] ) && in_array( $_POST['zoom_type'], array( 'stm-zoom', 'stm-zoom-webinar' ), true ) ) {
 			$post_type = $_POST['zoom_type'];
 		}
 
-		$mode = $_POST['mode'] ?? 'both';
+		$mode = ( isset( $_POST['mode'] ) && in_array( $_POST['mode'], array( 'push', 'pull', 'both' ), true ) ) ? $_POST['mode'] : 'both';
 
 		$settings           = get_option( 'stm_zoom_settings', array() );
 		$api_key            = $settings['api_key'] ?? '';

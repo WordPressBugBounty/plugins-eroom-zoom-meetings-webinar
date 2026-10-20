@@ -382,7 +382,7 @@ class StmZoomAdminMenus {
 			'stm_zoom_admin',
 			'zoom_sync',
 			array(
-				'nonce' => wp_create_nonce( 'zoom-sync-nonce' ),
+				'nonce' => PostTypeCapabilities::user_can_manage_meetings() ? wp_create_nonce( 'zoom-sync-nonce' ) : '',
 			)
 		);
 	}
@@ -444,7 +444,7 @@ class StmZoomAdminMenus {
 			'stm_zoom_admin_meetings_webinars',
 			'zoom_sync',
 			array(
-				'nonce' => wp_create_nonce( 'zoom-sync-nonce' ),
+				'nonce' => PostTypeCapabilities::user_can_manage_meetings() ? wp_create_nonce( 'zoom-sync-nonce' ) : '',
 			)
 		);
 	}

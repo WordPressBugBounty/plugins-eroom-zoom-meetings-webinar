@@ -193,7 +193,7 @@ class StmZoom {
 		} elseif ( in_array( 'product', $post_type, true ) ) {
 			//remove meeting if has in product - only when product is requested
 			$option_ids  = get_option( 'stm_wc_product_meeting_ids', array() );
-			$exclude_ids = array_keys( $option_ids );
+			$exclude_ids = array_values( array_filter( array_map( 'absint', array_keys( (array) $option_ids ) ) ) );
 		}
 
 		$args = array(
@@ -247,7 +247,7 @@ class StmZoom {
 			$meta_sql[] = "(pm1.meta_key = 'stm_recurring_enabled' AND pm1.meta_value = 'on')";
 
 			if ( in_array( 'product', $post_type, true ) ) {
-				$option_recurring_ids           = get_option( 'stm_recurring_meeting_ids', array() );
+				$option_recurring_ids           = array_values( array_filter( array_map( 'absint', (array) get_option( 'stm_recurring_meeting_ids', array() ) ) ) );
 				$args['meta_query']['relation'] = 'OR';
 				$args['meta_query'][]           = array(
 					'key'     => '_meeting_id',
@@ -255,7 +255,11 @@ class StmZoom {
 					'compare' => 'IN',
 				);
 				$meta_sql[]                     = 'OR';
-				$meta_sql[]                     = '(pm1.meta_key = "_meeting_id" AND pm1.meta_value IN (' . implode( ', ', $option_recurring_ids ) . '))';
+				if ( ! empty( $option_recurring_ids ) ) {
+					$meta_sql[] = '(pm1.meta_key = "_meeting_id" AND pm1.meta_value IN (' . implode( ', ', $option_recurring_ids ) . '))';
+				} else {
+					$meta_sql[] = '(1 = 0)';
+				}
 				$meta_sql                       = array(
 					'(' . implode( ' ', $meta_sql ) . ')',
 				);
@@ -279,20 +283,21 @@ class StmZoom {
 		}
 
 		if ( ! empty( $atts['category'] ) ) {
-			$category = preg_replace( '/\s+/', '', $atts['category'] );
-			$category = explode( ',', $category );
+			// Shortcode attributes are user controlled (Contributors can add shortcodes), so only accept integer term IDs.
+			$category = array_values( array_filter( array_map( 'absint', explode( ',', $atts['category'] ) ) ) );
 
-			$args['tax_query'] = array(
-				array(
-					'taxonomy' => 'product_cat',
-					'field'    => 'term_id',
-					'terms'    => $category,
-					'operator' => 'IN',
-				),
-			);
-
-			$this->meeting_shortcode_sql['join']  .= ' LEFT JOIN ON ' . $wpdb->prefix . 'term_relationships AS tr1 ON ' . $wpdb->prefix . 'posts.ID = tr1.object_id';
-			$this->meeting_shortcode_sql['where'] .= ' AND tr1.term_taxonomy_id IN (' . implode( ', ', $category ) . ')';
+			if ( ! empty( $category ) ) {
+				// WP_Query applies the category filter safely via tax_query. The old hand built JOIN/WHERE
+				// interpolated raw attribute text and used invalid "LEFT JOIN ON" syntax, so it was removed.
+				$args['tax_query'] = array(
+					array(
+						'taxonomy' => 'product_cat',
+						'field'    => 'term_id',
+						'terms'    => $category,
+						'operator' => 'IN',
+					),
+				);
+			}
 		}
 
 		$args['meta_query'][] = array(

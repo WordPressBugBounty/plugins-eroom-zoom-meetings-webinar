@@ -8,7 +8,7 @@
  * Text Domain: eroom-zoom-meetings-webinar
  * Author: DigitalME
  * Author URI: https://profiles.wordpress.org/digitalmeactivecampaign/
- * Version:         1.7.1
+ * Version:         1.7.2
  * Requires at least: 5.8
  * Requires PHP:      7.4
  *
@@ -55,7 +55,7 @@ if ( !function_exists( 'eroom_fs' ) ) {
     // Signal that SDK was initiated.
     do_action( 'eroom_fs_loaded' );
     if ( !defined( 'STM_ZOOM_VERSION' ) ) {
-        define( 'STM_ZOOM_VERSION', '1.7.1' );
+        define( 'STM_ZOOM_VERSION', '1.7.2' );
     }
     if ( !defined( 'STM_ZOOM_FILE' ) ) {
         define( 'STM_ZOOM_FILE', __FILE__ );

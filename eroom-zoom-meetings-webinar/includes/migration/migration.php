@@ -9,7 +9,6 @@ class Migration {
 
 	public function __construct() {
 
-		add_action( 'wp_ajax_nopriv_stm_zoom_migration_action', array( $this, 'stm_zoom_migration' ) );
 		add_action( 'wp_ajax_stm_zoom_migration_action', array( $this, 'stm_zoom_migration' ) );
 
 		add_action( 'admin_enqueue_scripts', array( $this, 'migration_enqueue_scripts' ), 100 );
@@ -18,11 +17,15 @@ class Migration {
 	}
 
 	public function stm_zoom_migration() {
-		$nonce_verified = wp_verify_nonce( $_POST['nonce'], 'stm_zoom_migration_ajax' );
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+		}
 
-		$accountID    = $_POST['accountID'] ?? '';
-		$clientID     = $_POST['clientID'] ?? '';
-		$clientSecret = $_POST['clientSecret'] ?? '';
+		$nonce_verified = isset( $_POST['nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'stm_zoom_migration_ajax' );
+
+		$accountID    = isset( $_POST['accountID'] ) ? sanitize_text_field( wp_unslash( $_POST['accountID'] ) ) : '';
+		$clientID     = isset( $_POST['clientID'] ) ? sanitize_text_field( wp_unslash( $_POST['clientID'] ) ) : '';
+		$clientSecret = isset( $_POST['clientSecret'] ) ? sanitize_text_field( wp_unslash( $_POST['clientSecret'] ) ) : '';
 		$settings     = get_option( 'stm_zoom_settings', array() );
 
 		if ( $nonce_verified ) {
@@ -57,7 +60,7 @@ class Migration {
 			'stm_zoom_migration_demo_ajax_variable',
 			array(
 				'url'   => admin_url( 'admin-ajax.php' ),
-				'nonce' => wp_create_nonce( 'stm_zoom_migration_ajax' ),
+				'nonce' => current_user_can( 'manage_options' ) ? wp_create_nonce( 'stm_zoom_migration_ajax' ) : '',
 			)
 		);
 	}

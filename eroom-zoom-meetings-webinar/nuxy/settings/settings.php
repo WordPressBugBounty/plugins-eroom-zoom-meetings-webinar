@@ -235,12 +235,22 @@ class WPCFTO_Settings {
 	public function stm_regenerate_fonts() {
 		check_ajax_referer( 'wpcfto_regenerate_fonts', 'nonce' );
 
-		if ( ! current_user_can( 'manage_options' ) && ! class_exists( 'WPCFTO_WebFont_Loader' ) ) {
+		// Must be an administrator AND the font loader must exist (this was "&&", which let every logged in user through).
+		if ( ! current_user_can( 'manage_options' ) || ! class_exists( 'WPCFTO_WebFont_Loader' ) ) {
 			die;
 		}
 
-		$id       = sanitize_text_field( $_GET['name'] );
-		$settings = get_option( $id, array() );
+		$id = isset( $_GET['name'] ) ? sanitize_text_field( wp_unslash( $_GET['name'] ) ) : '';
+
+		// Only handle the option this settings page owns. Never copy an arbitrary option over the plugin settings.
+		if ( $id !== $this->option_name ) {
+			return;
+		}
+
+		$settings = get_option( $this->option_name, array() );
+		if ( ! is_array( $settings ) ) {
+			$settings = array();
+		}
 
 		$response = array(
 			'reload'    => true,
@@ -263,7 +273,7 @@ class WPCFTO_Settings {
 	}
 
 	public function stm_enable_regenerate_fonts( $val ) {
-		if ( ! current_user_can( 'manage_options' ) && ! class_exists( 'WPCFTO_WebFont_Loader' ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! class_exists( 'WPCFTO_WebFont_Loader' ) ) {
 			return false;
 		}
 
