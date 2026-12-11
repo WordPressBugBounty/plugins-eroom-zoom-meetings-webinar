@@ -61,9 +61,14 @@ class StmZoomSignature {
 		$user_info = self::get_user_info( $form_name, $form_email );
 
 		// Get registration token if enforce login is enabled.
+		// Only ever look up the logged in WordPress user's own email. Never use an email from the request,
+		// otherwise anyone could fetch another registrant's token or check who is registered.
 		$tk = '';
-		if ( $enforce_login && ! empty( $user_info['email'] ) ) {
-			$tk = self::get_registration_token( $meeting_number, $user_info['email'] );
+		if ( $enforce_login && is_user_logged_in() ) {
+			$current_user = wp_get_current_user();
+			if ( ! empty( $current_user->user_email ) ) {
+				$tk = self::get_registration_token( $meeting_number, $current_user->user_email );
+			}
 		}
 
 		// Generate signature.
